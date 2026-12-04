@@ -16,7 +16,8 @@ const FUEL_RESERVE = 35;
 
 /**
  * The control that flies the ship toward `target` while matching its velocity, so
- * the ship arrives slow enough to scan or dock.
+ * the ship arrives slow enough to scan or dock. Rocks nearby push the ship off
+ * its line, so it does not fly through the belt blind.
  */
 function seekControl(state, target) {
   const ship = state.ship;
@@ -35,6 +36,17 @@ function seekControl(state, target) {
     avoidX = ((ship.x - SUN.x) / sunDist) * push;
     avoidY = ((ship.y - SUN.y) / sunDist) * push;
   }
+  // Rocks push back too: steer around the ones dead ahead.
+  for (const rock of state.rocks) {
+    const rx = ship.x - rock.x;
+    const ry = ship.y - rock.y;
+    const rd = Math.hypot(rx, ry);
+    if (rd < 110 && rd > 0.01) {
+      const push = (110 - rd) * 1.6;
+      avoidX += (rx / rd) * push;
+      avoidY += (ry / rd) * push;
+    }
+  }
   const errX = desVx + avoidX - ship.vx;
   const errY = desVy + avoidY - ship.vy;
   const errMag = Math.hypot(errX, errY);
@@ -49,6 +61,29 @@ function seekControl(state, target) {
     scan: false,
     target: null,
     clearTarget: false,
+  };
+}
+
+/**
+ * The point to hold a scan from: on the far side of the body from the sun, inside
+ * scan range but clear of the body itself, moving with it. Scanning from the far
+ * side keeps the ship out of the sun's danger ring even for the inner planets.
+ */
+function scanPoint(body, kind) {
+  const standoff = kind === 'planet' ? body.radius + SCAN.range * 0.6 : 40 + SCAN.range * 0.6;
+  const nx = body.x - SUN.x;
+  const ny = body.y - SUN.y;
+  const n = Math.hypot(nx, ny) || 1;
+  const ux = nx / n;
+  const uy = ny / n;
+  // The standoff point rides with the body: its velocity is the body's, plus the
+  // turn of the offset as the body circles the sun.
+  const orbitSpeed = body.orbitSpeed;
+  return {
+    x: body.x + ux * standoff,
+    y: body.y + uy * standoff,
+    vx: body.vx + -uy * orbitSpeed * standoff,
+    vy: body.vy + ux * orbitSpeed * standoff,
   };
 }
 
@@ -84,7 +119,8 @@ function autopilot(state) {
     return seekControl(state, { x: state.station.x, y: state.station.y, vx: state.station.vx, vy: state.station.vy });
   }
   const range = best.kind === 'planet' ? best.body.radius + SCAN.range : 40 + SCAN.range;
-  const control = seekControl(state, { x: best.body.x, y: best.body.y, vx: best.body.vx, vy: best.body.vy });
+  const point = scanPoint(best.body, best.kind);
+  const control = seekControl(state, point);
   if (best.distance < range - 6) {
     const rel = Math.hypot(ship.vx - best.body.vx, ship.vy - best.body.vy);
     control.scan = rel < SCAN.maxSpeed;

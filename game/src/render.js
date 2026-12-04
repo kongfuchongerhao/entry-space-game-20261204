@@ -232,7 +232,9 @@ export function createRenderer(canvas) {
     }
 
     // The ship: a white dart with a flame while thrusting, dimmer while docked.
+    // Drawn half as large again as its collision radius, so it reads at a glance.
     const ship = state.ship;
+    const visual = SHIP.radius * 1.5;
     ctx.save();
     ctx.translate(ship.x, ship.y);
     ctx.rotate(ship.angle);
@@ -240,23 +242,23 @@ export function createRenderer(canvas) {
     if (ship.thrusting) {
       ctx.fillStyle = PALETTE.flame;
       ctx.beginPath();
-      ctx.moveTo(-SHIP.radius * 0.7, 5);
-      ctx.lineTo(-SHIP.radius - 12 - Math.random() * 6, 0);
-      ctx.lineTo(-SHIP.radius * 0.7, -5);
+      ctx.moveTo(-visual * 0.7, 7);
+      ctx.lineTo(-visual - 16 - Math.random() * 8, 0);
+      ctx.lineTo(-visual * 0.7, -7);
       ctx.closePath();
       ctx.fill();
     }
     ctx.fillStyle = PALETTE.ship;
     ctx.beginPath();
-    ctx.moveTo(SHIP.radius + 4, 0);
-    ctx.lineTo(-SHIP.radius, 8);
-    ctx.lineTo(-SHIP.radius * 0.45, 0);
-    ctx.lineTo(-SHIP.radius, -8);
+    ctx.moveTo(visual + 5, 0);
+    ctx.lineTo(-visual, 11);
+    ctx.lineTo(-visual * 0.45, 0);
+    ctx.lineTo(-visual, -11);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#26344d';
     ctx.beginPath();
-    ctx.arc(3, 0, 3.2, 0, TAU);
+    ctx.arc(4, 0, 4.2, 0, TAU);
     ctx.fill();
     ctx.restore();
     ctx.globalAlpha = 1;
