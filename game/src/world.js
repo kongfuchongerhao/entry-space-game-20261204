@@ -132,6 +132,8 @@ export function createWorld(seed) {
   }
 
   function log(state, text) {
+    const last = state.log[state.log.length - 1];
+    if (last && last.day === state.day && last.text === text) return;
     state.log.push({ day: state.day, text });
     if (state.log.length > 40) state.log.shift();
   }
