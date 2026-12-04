@@ -100,6 +100,7 @@ export function createWorld(seed) {
       messageUntil: 4,
       scan: { kind: null, index: -1, needed: 0 },
       docked: false,
+      dockCooldown: 0,
       navTarget: null,
       lastHit: -10,
       surveyedCount: 0,
@@ -272,8 +273,13 @@ export function createWorld(seed) {
       }
     }
 
-    // Asteroids and planets are solid: bounce off, lose hull.
+    // Asteroids and planets are solid: bounce off, lose hull. A docked ship sits in
+    // the station's hangar, so it takes no hits while it is docked — and the station
+    // keeps a safe envelope around itself, so a ship on final approach is not swept
+    // by a planet crossing the station's orbit either.
     const canHit = state.time - state.lastHit > HIT_COOLDOWN;
+    const nearStation = distance(ship.x, ship.y, state.station.x, state.station.y) < STATION.dockRange + 24;
+    if (!dockedBefore && !nearStation) {
     for (const rock of state.rocks) {
       const d = distance(ship.x, ship.y, rock.x, rock.y);
       if (d < rock.radius + SHIP.radius && d > 0.01) {
@@ -328,12 +334,18 @@ export function createWorld(seed) {
         }
       }
     }
+    }
 
     // Docking: slow and close to the station refuels the ship and sells its ore.
+    // Thrust or a turn leaves the hangar; a short cooldown keeps the ship from
+    // docking again on the step it left.
     const station = state.station;
     const stationDist = distance(ship.x, ship.y, station.x, station.y);
     const stationSpeed = Math.hypot(ship.vx - station.vx, ship.vy - station.vy);
-    if (stationDist < STATION.dockRange && stationSpeed < STATION.dockSpeed) {
+    if (dockedBefore && (effective.thrust || effective.turn !== 0)) {
+      state.dockCooldown = state.time + 1.5;
+      say(state, 'Undocked', 2);
+    } else if (state.time > (state.dockCooldown || 0) && stationDist < STATION.dockRange && stationSpeed < STATION.dockSpeed) {
       state.docked = true;
       ship.x = station.x;
       ship.y = station.y;

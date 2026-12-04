@@ -54,10 +54,16 @@ function seekControl(state, target) {
   let diff = wanted - ship.angle;
   while (diff > Math.PI) diff -= Math.PI * 2;
   while (diff < -Math.PI) diff += Math.PI * 2;
+  // Speed limiter: never fly faster than the approach wants, plus a margin. The
+  // brake is a retro burn that works whatever way the ship faces, so it stops an
+  // overshoot into a planet — or a plunge into the sun — before the ship can turn.
+  const desSpeed = Math.hypot(desVx + avoidX, desVy + avoidY);
+  const shipSpeed = Math.hypot(ship.vx, ship.vy);
+  const brake = shipSpeed > desSpeed + 30;
   return {
-    thrust: errMag > 25 && Math.abs(diff) < 0.7,
+    thrust: !brake && errMag > 25 && Math.abs(diff) < 0.7,
     turn: diff > 0.15 ? 1 : diff < -0.15 ? -1 : 0,
-    brake: errMag < 15 && Math.hypot(ship.vx, ship.vy) > 60,
+    brake,
     scan: false,
     target: null,
     clearTarget: false,
@@ -88,7 +94,7 @@ function scanPoint(body, kind) {
 }
 
 /** The autopilot's control for this frame: survey, refuel, or hold a scan. */
-function autopilot(state) {
+export function autopilot(state) {
   const ship = state.ship;
   if (state.docked) {
     if (ship.fuel > 85) return { thrust: true, turn: 0, brake: false, scan: false, target: null, clearTarget: false };
