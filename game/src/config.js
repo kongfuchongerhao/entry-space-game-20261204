@@ -47,9 +47,35 @@ export const STATION = {
   dockRange: 46,
   dockSpeed: 90,
   refuelRate: 30,
-  /** Credits paid per unit of ore sold at the station. */
+  /** Credits paid per unit of ore sold at the station — see ORE_PRICES: the market moves by day. */
   orePrice: 6,
 };
+
+/** The ore market: one price per day. Selling on a high day pays more, so when
+ * to dock and sell is a real decision — hold ore for day 4 or 9, or sell now. */
+export const ORE_PRICES = [6, 8, 5, 9, 6, 4, 8, 7, 9, 5, 7, 8];
+export function priceForDay(day) {
+  return ORE_PRICES[Math.max(0, Math.min(ORE_PRICES.length - 1, day - 1))];
+}
+
+/** Surveying Theros brings its ice online: the ship synthesises fuel from the
+ * melt, a slow trickle that never fills the tank on its own. */
+export const THEROS_SYNTHESIS = { rate: 0.8, cap: 60 };
+
+/** The comet Longwinter: a fast, bright visitor worth a long scan. It only shows
+ * from day 3, and it cuts through the belt — big data, real risk. */
+export const COMET = {
+  name: 'Longwinter',
+  orbitRadius: 500,
+  orbitSpeed: 0.09,
+  angle: 0.9,
+  data: 45,
+  scanSeconds: 5,
+  activeDay: 3,
+};
+
+/** Surveys in a full expedition: six planets, three signals, one comet. */
+export const TOTAL_SURVEYS = 10;
 
 /** Fuel and ore drifting in the belt, and how often more shows up. */
 export const PICKUP = { radius: 9, fuelValue: 14, oreValue: 8, interval: 9, max: 6 };
@@ -62,12 +88,12 @@ export const FUEL_MAX = 100;
  * position. ore/data are what a full survey brings home; blurb is the log line on discovery.
  */
 export const PLANETS = [
-  { name: 'Vireo',    color: '#c96f3f', dark: '#8a4526', radius: 30, orbitRadius: 150, orbitSpeed: 0.055, angle: 2.4,  ore: 22, data: 18, blurb: 'Basalt plains, rich veins of ferric ore' },
-  { name: 'Theros',   color: '#9fd8ef', dark: '#5d9db8', radius: 36, orbitRadius: 205, orbitSpeed: -0.042, angle: 5.1, ore: 12, data: 26, blurb: 'Cryo vents under the ice — water, and fuel' },
-  { name: 'Ashen',    color: '#e0a13c', dark: '#9c6a1d', radius: 32, orbitRadius: 262, orbitSpeed: 0.036, angle: 0.7,  ore: 30, data: 22, blurb: 'Volcanic glass fields, rare-earth traces' },
-  { name: 'Pelagia',  color: '#4f9fd8', dark: '#2a6394', radius: 42, orbitRadius: 330, orbitSpeed: -0.028, angle: 3.6, ore: 10, data: 34, blurb: 'Open ocean — biosignatures in the shallows' },
-  { name: 'Meridian', color: '#d8b25a', dark: '#a8842f', radius: 52, orbitRadius: 415, orbitSpeed: 0.02,  angle: 1.9,  ore: 16, data: 30, blurb: 'Ringed giant — storms hide old wreckage' },
-  { name: 'Nix',      color: '#b8a8d8', dark: '#7d6ba3', radius: 26, orbitRadius: 480, orbitSpeed: -0.016, angle: 4.4, ore: 18, data: 40, blurb: 'Frozen dark — a beacon, still broadcasting' },
+  { name: 'Vireo',    color: '#c96f3f', dark: '#8a4526', surface: 'basalt',   radius: 34, orbitRadius: 150, orbitSpeed: 0.055, angle: 2.4,  ore: 22, data: 18, blurb: 'Basalt plains, rich veins of ferric ore' },
+  { name: 'Theros',   color: '#9fd8ef', dark: '#5d9db8', surface: 'ice',      radius: 40, orbitRadius: 205, orbitSpeed: -0.042, angle: 5.1, ore: 12, data: 26, blurb: 'Cryo vents under the ice — water, and fuel' },
+  { name: 'Ashen',    color: '#e0a13c', dark: '#9c6a1d', surface: 'volcanic', radius: 36, orbitRadius: 262, orbitSpeed: 0.036, angle: 0.7,  ore: 30, data: 22, blurb: 'Volcanic glass fields, rare-earth traces' },
+  { name: 'Pelagia',  color: '#4f9fd8', dark: '#2a6394', surface: 'ocean',    radius: 46, orbitRadius: 330, orbitSpeed: -0.028, angle: 3.6, ore: 10, data: 34, blurb: 'Open ocean — biosignatures in the shallows' },
+  { name: 'Meridian', color: '#d8b25a', dark: '#a8842f', surface: 'gas',      radius: 58, orbitRadius: 415, orbitSpeed: 0.02,  angle: 1.9,  ore: 16, data: 30, blurb: 'Ringed giant — storms hide old wreckage' },
+  { name: 'Nix',      color: '#b8a8d8', dark: '#7d6ba3', surface: 'frozen',   radius: 30, orbitRadius: 480, orbitSpeed: -0.016, angle: 4.4, ore: 18, data: 40, blurb: 'Frozen dark — a beacon, still broadcasting' },
 ];
 
 /** Wandering signals worth chasing: resolving one pays pure data. */
@@ -106,6 +132,11 @@ export const PALETTE = {
   station: '#8fd0ff',
   sun: '#ffd166',
   sunCore: '#fff3c4',
+  comet: '#bfe9ff',
+  beam: '#8fd8ff',
+  nebulaTeal: '#1d5f6e',
+  nebulaRust: '#6e3a1d',
+  nebulaViolet: '#3a2a6e',
   logNew: '#9fe8b0',
 };
 

@@ -23,7 +23,7 @@ const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
 const world = createWorld(seed);
-const renderer = createRenderer(canvas);
+const renderer = createRenderer(canvas, seed);
 
 function readBest() {
   try {

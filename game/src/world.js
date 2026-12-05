@@ -7,10 +7,12 @@
 // gather ore and data, sell ore at the station for credits, and bring the best
 // score home before day 12 ends. Fuel burns on thrust; the sun burns the hull.
 import {
-  ANOMALIES, BELT, DAY_SECONDS, FIELD, FLARE_DAYS, FUEL_MAX, HULL_MAX,
-  MISSION_DAYS, PICKUP, PLANETS, SCAN, SHIP, STATION, SUN, scoreOf,
+  ANOMALIES, BELT, COMET, DAY_SECONDS, FIELD, FLARE_DAYS, FUEL_MAX, HULL_MAX,
+  MISSION_DAYS, PICKUP, PLANETS, SCAN, SHIP, STATION, SUN, THEROS_SYNTHESIS,
+  priceForDay, scoreOf,
 } from './config.js';
 import { createRandom } from './random.js';
+import { rockShape } from './texture.js';
 
 export const EVENT_SURVEY = 1;
 export const EVENT_ANOMALY = 2;
@@ -57,11 +59,14 @@ export function createWorld(seed) {
     const random = createRandom(seed);
     const rocks = [];
     for (let index = 0; index < BELT.count; index += 1) {
+      const radius = BELT.minRadius + random() * (BELT.maxRadius - BELT.minRadius);
       rocks.push({
         orbitRadius: BELT.inner + random() * (BELT.outer - BELT.inner),
         orbitSpeed: BELT.speed * (0.7 + random() * 0.6) * (random() < 0.5 ? 1 : -1),
         angle: random() * Math.PI * 2,
-        radius: BELT.minRadius + random() * (BELT.maxRadius - BELT.minRadius),
+        radius,
+        points: rockShape(random, radius),
+        spin: (random() - 0.5) * 0.6,
         x: 0, y: 0,
       });
     }
@@ -82,10 +87,12 @@ export function createWorld(seed) {
       flare: FLARE_DAYS.includes(1),
       ship: {
         x: SUN.x + STATION.orbitRadius + 60, y: SUN.y - 40,
-        vx: 0, vy: 0, angle: -Math.PI / 2, fuel: FUEL_MAX, hull: HULL_MAX,
+        vx: 0, vy: 0, angle: -Math.PI / 2, fuel: FUEL_MAX, hull: HULL_MAX, trail: [],
       },
       planets: PLANETS.map((planet) => ({ ...planet, x: 0, y: 0, vx: 0, vy: 0, surveyed: false, progress: 0 })),
       anomalies: ANOMALIES.map((anomaly) => ({ ...anomaly, x: 0, y: 0, vx: 0, vy: 0, resolved: false, progress: 0 })),
+      comet: { ...COMET, x: 0, y: 0, vx: 0, vy: 0, surveyed: false, progress: 0, active: false, trail: [] },
+      flash: null,
       station: { x: 0, y: 0, vx: 0, vy: 0 },
       rocks,
       stars,
@@ -125,6 +132,12 @@ export function createWorld(seed) {
     const stationAt = orbitPosition(STATION.orbitRadius, STATION.orbitSpeed, 0.6, time);
     state.station.x = stationAt.x; state.station.y = stationAt.y;
     state.station.vx = stationAt.vx; state.station.vy = stationAt.vy;
+    const cometAt = orbitPosition(COMET.orbitRadius, COMET.orbitSpeed, COMET.angle, time);
+    state.comet.x = cometAt.x; state.comet.y = cometAt.y;
+    state.comet.vx = cometAt.vx; state.comet.vy = cometAt.vy;
+    state.comet.active = state.day >= COMET.activeDay;
+    state.comet.trail.push({ x: cometAt.x, y: cometAt.y });
+    if (state.comet.trail.length > 26) state.comet.trail.shift();
     for (const rock of state.rocks) {
       const at = orbitPosition(rock.orbitRadius, rock.orbitSpeed, rock.angle, time);
       rock.x = at.x; rock.y = at.y;
@@ -218,6 +231,12 @@ export function createWorld(seed) {
       } else {
         say(state, `Day ${state.day} of ${MISSION_DAYS}`, 3);
       }
+    }
+
+    // Theros surveyed means ice synthesis: fuel trickles back in, up to a cap.
+    const theros = state.planets.find((planet) => planet.name === 'Theros');
+    if (theros && theros.surveyed && !state.docked && state.ship.fuel < THEROS_SYNTHESIS.cap) {
+      state.ship.fuel = Math.min(THEROS_SYNTHESIS.cap, state.ship.fuel + THEROS_SYNTHESIS.rate * dt);
     }
 
     // Pickups drift in on a timer, and drift out again.
@@ -356,9 +375,10 @@ export function createWorld(seed) {
       if (ship.fuel < FUEL_MAX) ship.fuel = Math.min(FUEL_MAX, ship.fuel + STATION.refuelRate * dt);
       if (!dockedBefore) {
         if (state.cargo.ore > 0) {
-          const paid = state.cargo.ore * STATION.orePrice;
+          const price = priceForDay(state.day);
+          const paid = state.cargo.ore * price;
           state.cargo.credits += paid;
-          log(state, `Docked — sold ${state.cargo.ore} ore for ${paid} credits`);
+          log(state, `Docked — sold ${state.cargo.ore} ore at ${price}/unit for ${paid} credits`);
           state.cargo.ore = 0;
         } else {
           log(state, 'Docked at Kestrel Station — refuelling');
@@ -386,6 +406,12 @@ export function createWorld(seed) {
         candidate = { kind: 'anomaly', index, body: anomaly, distance: d, needed: SCAN.anomalySeconds };
       }
     }
+    if (state.comet.active && !state.comet.surveyed) {
+      const d = distance(ship.x, ship.y, state.comet.x, state.comet.y);
+      if (d < 40 + SCAN.range && (candidate === null || d < candidate.distance)) {
+        candidate = { kind: 'comet', index: 0, body: state.comet, distance: d, needed: COMET.scanSeconds };
+      }
+    }
     state.scan = { kind: null, index: -1, needed: 0 };
     if (candidate !== null && !state.docked) {
       const relSpeed = Math.hypot(ship.vx - candidate.body.vx, ship.vy - candidate.body.vy);
@@ -400,16 +426,38 @@ export function createWorld(seed) {
             state.cargo.ore += planet.ore;
             state.cargo.data += planet.data;
             state.surveyedCount += 1;
+            state.flash = { x: planet.x, y: planet.y, time: state.time };
             log(state, `${planet.name} surveyed — ${planet.blurb}`);
             say(state, `${planet.name} surveyed! +${planet.ore} ore, +${planet.data} data`, 4);
+            if (planet.name === 'Theros') {
+              log(state, 'Theros ice online — fuel synthesis trickling in');
+            }
+            events |= EVENT_SURVEY;
+          } else if (candidate.kind === 'comet') {
+            const comet = candidate.body;
+            comet.surveyed = true;
+            state.cargo.data += comet.data;
+            state.surveyedCount += 1;
+            state.flash = { x: comet.x, y: comet.y, time: state.time };
+            log(state, `${comet.name} scanned — ${comet.data} data from the tail`);
+            say(state, `${comet.name} scanned! +${comet.data} data`, 4);
             events |= EVENT_SURVEY;
           } else {
             const anomaly = candidate.body;
             anomaly.resolved = true;
             state.cargo.data += anomaly.data;
             state.surveyedCount += 1;
+            state.flash = { x: anomaly.x, y: anomaly.y, time: state.time };
             log(state, `${anomaly.name} resolved — ${anomaly.data} data recovered`);
             say(state, `${anomaly.name} resolved! +${anomaly.data} data`, 4);
+            // A resolved signal shakes a hidden cache loose — worth grabbing.
+            state.pickups.push({
+              x: anomaly.x, y: anomaly.y,
+              vx: (state.ship.x - anomaly.x) * 0.02, vy: (state.ship.y - anomaly.y) * 0.02,
+              kind: candidate.index % 2 === 0 ? 'fuel' : 'ore',
+              age: 0,
+            });
+            log(state, `${anomaly.name} shook a cache loose — grab it`);
             events |= EVENT_ANOMALY;
           }
         }
@@ -448,6 +496,14 @@ export function createWorld(seed) {
     }
     ship.x += ship.vx * dt;
     ship.y += ship.vy * dt;
+    // Engine trail: a short fading wake while thrusting, so motion reads.
+    if (ship.thrusting) {
+      ship.trail.push({ x: ship.x, y: ship.y });
+      if (ship.trail.length > 36) ship.trail.shift();
+    } else if (ship.trail.length > 0) {
+      ship.trail.shift();
+      ship.trail.shift();
+    }
   }
 
   world.state = freshState();

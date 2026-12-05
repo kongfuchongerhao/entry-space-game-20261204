@@ -6,16 +6,20 @@
 
 Starfall Survey — a Kestrel system expedition. Fly a survey ship through six
 orbiting worlds, hold a scan to survey each planet, resolve wandering signals,
-gather ore and data, and sell the ore at Kestrel Station — before the 12-day
-mission ends. Fuel burns on thrust, the sun burns the hull, and solar flares
-on days 4 and 8 make it burn twice as hot.
+and chase the comet Longwinter when it cuts through the system from day 3 —
+ten surveys in all. Gather ore and data, and sell the ore at Kestrel Station:
+the price moves day by day, so when you sell is a decision. Theros's ice
+synthesises fuel once surveyed. The mission runs 12 days. Fuel burns on
+thrust, the sun burns the hull, and solar flares on days 4 and 8 make it burn
+twice as hot.
 
 ## How to play
 
 - **WASD / arrow keys** — thrust, turn, brake. **Click** anywhere to set a
   course the ship steers itself toward.
 - **Hold Space** — scan, when slow and close to an unsurveyed planet or signal.
-- **Dock** at Kestrel Station (slow and close) to refuel and sell ore.
+- **Dock** at Kestrel Station (slow and close) to refuel and sell ore — check
+  the ore price in the HUD first; it changes every day.
 - **P / Esc** — pause. **Enter** — start again.
 
 ## Run it
@@ -41,6 +45,8 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 - `game/src/input.js` — keyboard and mouse. `game/src/view.js` — the view transform.
 - `game/src/shots.js` — the autopilot that stages the screenshot scenes.
 - `game/src/config.js` — every tuning number, colour and body in one place.
+- `game/src/texture.js` — procedural planet surfaces: craters, bands, clouds,
+  lava, ice; the asteroid polygons. No images, no network.
 - `game/src/random.js` — the seeded RNG, so a seed always replays the same system.
 - `main.ts` — the entry program (Node 22, standard library only).
 
