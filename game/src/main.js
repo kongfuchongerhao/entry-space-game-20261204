@@ -8,8 +8,9 @@
 // for a screenshot.
 import { BEST_KEY, STEP } from './config.js';
 import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
+import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
 /** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
@@ -45,7 +46,8 @@ function runShot(name) {
   const scene = stageShot(name, world);
   let painted = 0;
   function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
+    // Snap the camera: a staged frame is composed, not glided into.
+    renderer.draw(world.state, scene.screen, scene.best, true);
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -55,6 +57,7 @@ function runShot(name) {
 
 function runGame() {
   const input = createInput(canvas);
+  const audio = createAudio();
   let screen = SCREEN_TITLE;
   let best = readBest();
   let accumulator = 0;
@@ -83,6 +86,8 @@ function runGame() {
 
   function handleActions() {
     const actions = input.takeActions();
+    if (actions & (ACTION_CONFIRM | ACTION_PAUSE)) audio.unlock();
+    if (actions & ACTION_MUTE) announce(audio.toggleMute() ? 'Sound off.' : 'Sound on.');
     if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
     else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
       screen = SCREEN_PAUSED;
@@ -100,6 +105,7 @@ function runGame() {
     }
     if (input.hasManualInput()) input.dropTarget();
     const events = world.step(STEP, input.control(), false);
+    audio.events(events, world.state);
     if (events & EVENT_OVER) endGame();
     else if (events & EVENT_HIT) announce(`Hull ${Math.ceil(world.state.ship.hull)}.`);
   }
@@ -117,6 +123,7 @@ function runGame() {
     } else {
       accumulator = 0;
     }
+    audio.frame(world.state, screen === SCREEN_PLAY);
     renderer.draw(world.state, screen, best);
   }
 

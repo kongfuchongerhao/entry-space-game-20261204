@@ -92,8 +92,7 @@ export const DERELICTS = [
 export const DERELICT_SCAN_SECONDS = 3.5;
 
 /**
- * Station upgrades, fitted for credits while docked (keys 1-4, or click the
- * shop panel). Credits spent leave the score, so a fitting has to earn its
+ * Station upgrades, fitted for credits while docked (keys 1-4). Credits spent leave the score, so a fitting has to earn its
  * price back before day 12 — when to buy is the decision. One of each.
  */
 export const UPGRADES = [
