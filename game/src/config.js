@@ -47,6 +47,8 @@ export const STATION = {
   dockRange: 46,
   dockSpeed: 90,
   refuelRate: 30,
+  /** Hull patched per second while docked, so limping home is a real option. */
+  repairRate: 3,
   /** Credits paid per unit of ore sold at the station — see ORE_PRICES: the market moves by day. */
   orePrice: 6,
 };
@@ -74,8 +76,41 @@ export const COMET = {
   activeDay: 3,
 };
 
-/** Surveys in a full expedition: six planets, three signals, one comet. */
-export const TOTAL_SURVEYS = 10;
+/** Surveys in a full expedition: six planets, three signals, three derelicts, one comet. */
+export const TOTAL_SURVEYS = 13;
+
+/**
+ * Derelict wrecks on slow outer orbits: a longer salvage scan that pays both
+ * ore and data, so the long route out past the belt is worth more than the
+ * one planet at the end of it. Each still blinks its emergency beacon.
+ */
+export const DERELICTS = [
+  { name: 'Wreck of the Sable', orbitRadius: 302, orbitSpeed: -0.03, angle: 1.2, ore: 16, data: 24, blurb: 'Ore hauler, hold still sealed' },
+  { name: 'Hulk Meridian-9', orbitRadius: 392, orbitSpeed: 0.022, angle: 5.4, ore: 20, data: 30, blurb: 'Survey hulk — charts intact in the core' },
+  { name: 'Drifter Kestrel-2', orbitRadius: 462, orbitSpeed: -0.018, angle: 2.9, ore: 14, data: 36, blurb: 'First Kestrel probe, still transmitting' },
+];
+export const DERELICT_SCAN_SECONDS = 3.5;
+
+/**
+ * Station upgrades, fitted for credits while docked (keys 1-4, or click the
+ * shop panel). Credits spent leave the score, so a fitting has to earn its
+ * price back before day 12 — when to buy is the decision. One of each.
+ */
+export const UPGRADES = [
+  { id: 'engine', key: '1', name: 'Ion Engine', cost: 120, desc: '+35% thrust, 20% less fuel burn' },
+  { id: 'plating', key: '2', name: 'Aegis Plating', cost: 100, desc: '+40 hull, half collision damage' },
+  { id: 'scanner', key: '3', name: 'Long Scanner', cost: 110, desc: '+45 scan range, scans 60% faster' },
+  { id: 'scoop', key: '4', name: 'Refinery Scoop', cost: 90, desc: 'Double caches, +8 ore per planet' },
+];
+
+/** Moons: small companions that circle their planet — pure scenery, but they
+ * make a world read as a place when the camera closes in. */
+export const MOONS = [
+  { planet: 'Theros', radius: 9, orbitRadius: 62, orbitSpeed: 0.55, angle: 1.1, color: '#cfe8f4' },
+  { planet: 'Pelagia', radius: 11, orbitRadius: 74, orbitSpeed: -0.42, angle: 4.0, color: '#a8c8dc' },
+  { planet: 'Meridian', radius: 13, orbitRadius: 96, orbitSpeed: 0.34, angle: 2.6, color: '#e4cf9e' },
+  { planet: 'Meridian', radius: 8, orbitRadius: 122, orbitSpeed: 0.26, angle: 5.5, color: '#c9b183' },
+];
 
 /** Fuel and ore drifting in the belt, and how often more shows up. */
 export const PICKUP = { radius: 9, fuelValue: 14, oreValue: 8, interval: 9, max: 6 };
@@ -134,6 +169,9 @@ export const PALETTE = {
   sunCore: '#fff3c4',
   comet: '#bfe9ff',
   beam: '#8fd8ff',
+  derelict: '#d8c9a8',
+  beacon: '#ff9d5c',
+  banner: '#ffd94d',
   nebulaTeal: '#1d5f6e',
   nebulaRust: '#6e3a1d',
   nebulaViolet: '#3a2a6e',
