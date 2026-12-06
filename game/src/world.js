@@ -103,6 +103,7 @@ export function createWorld(seed) {
       particles: [],
       floaters: [],
       fxCounter: 0,
+      autoTarget: null,
       shake: 0,
       flash: null,
       station: { x: 0, y: 0, vx: 0, vy: 0 },
