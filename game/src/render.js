@@ -124,12 +124,12 @@ export function createRenderer(canvas, seed) {
       ctx.fill();
     };
     parallax(0.2, () => {
-      nebulaAt(SUN.x - 320, SUN.y - 220, 320, 29, 95, 110, 0.16);
-      nebulaAt(SUN.x + 340, SUN.y + 230, 360, 110, 58, 29, 0.14);
-      nebulaAt(SUN.x + 180, SUN.y - 300, 260, 58, 42, 110, 0.15);
-      nebulaAt(SUN.x - 720, SUN.y + 160, 420, 42, 58, 110, 0.13);
-      nebulaAt(SUN.x + 760, SUN.y - 180, 440, 110, 42, 72, 0.12);
-      nebulaAt(SUN.x - 60, SUN.y + 520, 380, 29, 80, 95, 0.11);
+      nebulaAt(SUN.x - 320, SUN.y - 220, 320, 29, 95, 110, 0.2);
+      nebulaAt(SUN.x + 340, SUN.y + 230, 360, 110, 58, 29, 0.18);
+      nebulaAt(SUN.x + 180, SUN.y - 300, 260, 58, 42, 110, 0.19);
+      nebulaAt(SUN.x - 720, SUN.y + 160, 420, 42, 58, 110, 0.17);
+      nebulaAt(SUN.x + 760, SUN.y - 180, 440, 110, 42, 72, 0.16);
+      nebulaAt(SUN.x - 60, SUN.y + 520, 380, 29, 80, 95, 0.15);
     });
     parallax(0.3, () => {
       ctx.save();
@@ -743,7 +743,7 @@ export function createRenderer(canvas, seed) {
     ctx.font = `600 12px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const onScreen = (x, y, margin = 70) => x > -margin && x < size.width + margin
+    const onScreen = (x, y, margin = 24) => x > -margin && x < size.width + margin
       && y > -margin && y < size.height + margin;
     const label = (x, y, text, color) => {
       const at = { x: x * t.scale + t.offsetX, y: y * t.scale + t.offsetY };
@@ -919,7 +919,13 @@ export function createRenderer(canvas, seed) {
     ctx.font = `12px ${FONT}`;
     logLines.forEach((entry, index) => {
       ctx.fillStyle = index === logLines.length - 1 ? PALETTE.logNew : PALETTE.text;
-      ctx.fillText(`D${entry.day}  ${entry.text}`, 22, height - logHeight + 22 + index * 17);
+      // Long discovery lines truncate with an ellipsis instead of spilling
+      // out of the panel.
+      let text = `D${entry.day}  ${entry.text}`;
+      while (text.length > 4 && ctx.measureText(text).width > 362) {
+        text = `${text.slice(0, -2)}…`;
+      }
+      ctx.fillText(text, 22, height - logHeight + 22 + index * 17);
     });
 
     // Bottom-centre: the transient message, then the hint for what to do next.
@@ -975,6 +981,10 @@ export function createRenderer(canvas, seed) {
     ctx.fillRect(x, y, mapSize, mapSize);
     ctx.strokeStyle = PALETTE.panelEdge;
     ctx.strokeRect(x + 0.5, y + 0.5, mapSize, mapSize);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, mapSize, mapSize);
+    ctx.clip();
     ctx.font = `600 9px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -1062,6 +1072,7 @@ export function createRenderer(canvas, seed) {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+    ctx.restore();
   }
 
   /** The station shop: four fittings, keys 1-4, priced in score. */
@@ -1139,7 +1150,7 @@ export function createRenderer(canvas, seed) {
 
   function overlay(title, lines, accent) {
     const size = { width: canvas.clientWidth, height: canvas.clientHeight };
-    ctx.fillStyle = 'rgba(3, 5, 10, 0.52)';
+    ctx.fillStyle = 'rgba(3, 5, 10, 0.44)';
     ctx.fillRect(0, 0, size.width, size.height);
     ctx.textAlign = 'center';
     ctx.fillStyle = accent || PALETTE.text;
@@ -1170,7 +1181,7 @@ export function createRenderer(canvas, seed) {
     const { width, height } = size;
     const panelWidth = 430;
     const rows = state.planets.length + state.derelicts.length;
-    const panelHeight = 24 + rows * 18 + 34;
+    const panelHeight = 24 + rows * 18 + 46;
     const x = width - panelWidth - 14;
     const y = height - panelHeight - 14;
     ctx.fillStyle = 'rgba(5, 8, 16, 0.66)';
@@ -1212,7 +1223,7 @@ export function createRenderer(canvas, seed) {
     ctx.fillText('STATION SHOP — KEYS 1-4 WHILE DOCKED', x + 10, shopY);
     ctx.font = `12px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
-    ctx.fillText(UPGRADES.map((fitting) => `${fitting.name} ${fitting.cost}cr`).join(' · '), x + 10, shopY + 18);
+    ctx.fillText('Ion Engine 120cr · Aegis Plating 100cr · Long Scanner 110cr · Scoop 90cr', x + 10, shopY + 18);
   }
 
   function draw(state, screen, best, snap = false) {
